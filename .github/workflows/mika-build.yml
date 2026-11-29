@@ -1,0 +1,25 @@
+name: Build Mika APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check out the Mika version these patches were made for, then apply them
+        run: |
+          cp mika-*.patch /tmp/ 2>/dev/null || true
+          git checkout -f d0a515665fe27170f0e72372c221a9aa03b39788
+          for p in /tmp/mika-*.patch; do git apply "$p"; done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mika-apk
+          path: app/build/outputs/apk/**/*.apk
