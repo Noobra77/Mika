@@ -1,0 +1,91 @@
+diff --git a/app/src/main/java/com/wangzan101/mika/cap/web/WebScreen.kt b/app/src/main/java/com/wangzan101/mika/cap/web/WebScreen.kt
+index 94b58db..683087e 100644
+--- a/app/src/main/java/com/wangzan101/mika/cap/web/WebScreen.kt
++++ b/app/src/main/java/com/wangzan101/mika/cap/web/WebScreen.kt
+@@ -859,17 +859,17 @@ class WebScreen(
+         const val SELECT_NOT_APPLIED = "select_not_applied"
+         val UNCERTAIN = ActionResult.Failed("input_uncertain")
+         const val KEEP_SNAPSHOTS = 4
+-        const val QUIET_MS = 500L
+-        const val CAP_MS = 3_000L
++        const val QUIET_MS = 250L // MOD: faster settle (was 500)
++        const val CAP_MS = 2_000L
+         /** 有 DevTools 时动作后等「网络空闲 + 页面安静」的总上限。 */
+-        const val SETTLE_CAP_MS = 5_000L
++        const val SETTLE_CAP_MS = 3_000L
+         const val WAIT_POLL_MS = 250L
+         /** 读页前等正文稳定:每 [CONTENT_POLL_MS] 取一次样,连续这么多次不变算稳定;一个字都没有时要更久。 */
+-        const val CONTENT_POLL_MS = 250L
++        const val CONTENT_POLL_MS = 150L
+         const val CONTENT_STABLE_POLLS = 2
+         const val CONTENT_EMPTY_POLLS = 6
+-        const val CONTENT_CAP_MS = 4_000L
+-        const val CONTENT_AFTER_SCROLL_CAP_MS = 2_500L
++        const val CONTENT_CAP_MS = 3_000L
++        const val CONTENT_AFTER_SCROLL_CAP_MS = 1_800L
+         /** 全进程同时开着的读页后台标签至多几个;多的排队。 */
+         const val BACKGROUND_READS = 3
+         val backgroundReads = Semaphore(BACKGROUND_READS)
+@@ -887,8 +887,8 @@ class WebScreen(
+         const val SCROLL_SWIPE_MS = 300L
+         /** 停留时顺手那一下滑得慢些,不带出惯性。 */
+         const val IDLE_SWIPE_MS = 450L
+-        const val SCROLL_QUIET_MS = 300L
+-        const val SCROLL_CAP_MS = 2_000L
++        const val SCROLL_QUIET_MS = 200L
++        const val SCROLL_CAP_MS = 1_500L
+         const val MIN_SCROLL_PX = 40
+         const val TYPE_ATTEMPTS = 2
+         const val FOCUS_TAPS = 2
+diff --git a/core/src/main/kotlin/com/wangzan101/mika/core/cap/web/PagePacing.kt b/core/src/main/kotlin/com/wangzan101/mika/core/cap/web/PagePacing.kt
+index 7f170cd..18341e3 100644
+--- a/core/src/main/kotlin/com/wangzan101/mika/core/cap/web/PagePacing.kt
++++ b/core/src/main/kotlin/com/wangzan101/mika/core/cap/web/PagePacing.kt
+@@ -26,11 +26,11 @@ class PagePacing(private val random: Random?, val limits: Limits = Limits(), val
+     /** 时长单位毫秒。 */
+     data class Limits(
+         /** 一个网站的第二页的停留范围。 */
+-        val firstDwellMs: LongRange = 4_000L..7_000L,
++        val firstDwellMs: LongRange = 1_000L..2_000L, // MOD: was 4_000..7_000
+         /** 之后每多一页,上下限各加多少(下限、上限)。 */
+-        val perPageMs: Pair<Long, Long> = 600L to 1_000L,
++        val perPageMs: Pair<Long, Long> = 200L to 400L, // MOD: was 600..1_000
+         /** 停留的上限:一页再多也不超过它。 */
+-        val maxDwellMs: Long = 12_000L,
++        val maxDwellMs: Long = 4_000L, // MOD: was 12_000
+         /** 算「最近看过几页」的时间窗。 */
+         val windowMs: Long = 10 * 60_000L,
+         /** 一个任务里(用户答话之间)同一个网站最多来多少页;null 为不设上限(默认)。 */
+diff --git a/core/src/main/kotlin/com/wangzan101/mika/core/cap/web/cdp/InputPacing.kt b/core/src/main/kotlin/com/wangzan101/mika/core/cap/web/cdp/InputPacing.kt
+index 180c960..e1d4549 100644
+--- a/core/src/main/kotlin/com/wangzan101/mika/core/cap/web/cdp/InputPacing.kt
++++ b/core/src/main/kotlin/com/wangzan101/mika/core/cap/web/cdp/InputPacing.kt
+@@ -21,20 +21,20 @@ class InputPacing(private val random: Random?, val limits: Limits = Limits()) {
+      * [maxKeyedChars]:超过这么长的文字整段交给输入框(像粘贴),不再逐键敲。
+      */
+     data class Limits(
+-        val moveSteps: IntRange = 4..9,
+-        val moveStepMs: LongRange = 8L..22L,
++        val moveSteps: IntRange = 3..5, // MOD: faster (was 4..9)
++        val moveStepMs: LongRange = 4L..10L,
+         val approachPx: IntRange = 60..180,
+         val bowFraction: Double = 0.12,
+         val maxBowPx: Double = 40.0,
+-        val dwellMs: LongRange = 40L..120L,
+-        val pressMs: LongRange = 50L..120L,
+-        val keyHoldMs: LongRange = 25L..70L,
+-        val keyGapMs: LongRange = 35L..120L,
++        val dwellMs: LongRange = 15L..40L,
++        val pressMs: LongRange = 20L..50L,
++        val keyHoldMs: LongRange = 10L..30L,
++        val keyGapMs: LongRange = 10L..40L,
+         val modifierGapMs: LongRange = 15L..45L,
+         val wheelNotchPx: Double = 53.0,
+         val maxNotches: Int = 12,
+-        val wheelGapMs: LongRange = 25L..70L,
+-        val maxKeyedChars: Int = 30,
++        val wheelGapMs: LongRange = 12L..35L,
++        val maxKeyedChars: Int = 12, // MOD: longer text is entered in one go (was 30)
+     )
+ 
+     /** 有节奏(不是 [Instant])。 */

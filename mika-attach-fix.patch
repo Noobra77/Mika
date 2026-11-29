@@ -1,0 +1,24 @@
+diff --git a/app/src/main/java/com/wangzan101/mika/MikaApp.kt b/app/src/main/java/com/wangzan101/mika/MikaApp.kt
+index 7e34187..ee20743 100644
+--- a/app/src/main/java/com/wangzan101/mika/MikaApp.kt
++++ b/app/src/main/java/com/wangzan101/mika/MikaApp.kt
+@@ -71,6 +71,7 @@ import com.wangzan101.mika.chat.ui.AttachFiles
+ import com.wangzan101.mika.chat.ui.ChatCopy
+ import com.wangzan101.mika.chat.ui.ChatViewModel
+ import com.wangzan101.mika.chat.ui.TaskActions
++import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.SupervisorJob
+@@ -585,9 +586,8 @@ class MikaApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, Ph
+             runNotes = memory.notes,
+             learning = AppLearningActions(app, memory),
+             memoryItems = memory.items(),
+-            // 附件进对话的工作区,不需要运行环境已准备好:设备支持就给附件按钮
+-            sandboxReady = SandboxState.get(app).status.map { it !is SandboxStatus.Unsupported }
+-                .stateIn(scope, SharingStarted.Eagerly, SandboxState.get(app).status.value !is SandboxStatus.Unsupported),
++            // MOD: always show the attach (+) button, even on phones where the Linux sandbox is unsupported (e.g. 32-bit ARM).
++            sandboxReady = MutableStateFlow(true),
+             sharedFiles = taskState.sharedFiles,
+             generatedAudios = taskState.audios,
+             generatedVideos = taskState.videos,
